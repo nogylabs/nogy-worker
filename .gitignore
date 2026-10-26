@@ -1,0 +1,18 @@
+# Node
+node_modules/
+dist/
+build/
+coverage/
+*.log
+npm-debug.log*
+.DS_Store
+
+# Secrets — keep the template
+.env
+.env.*
+!.env.example
+
+# Editors / TypeScript
+.vscode/
+.idea/
+*.tsbuildinfo
