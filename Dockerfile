@@ -2,6 +2,7 @@ FROM node:18-alpine AS build
 WORKDIR /app
 RUN apk add --no-cache openssl
 COPY package.json package-lock.json ./
+COPY vendor/email-branding ./vendor/email-branding
 COPY prisma ./prisma
 COPY tsconfig.json ./
 COPY src ./src
@@ -12,6 +13,7 @@ WORKDIR /app
 RUN apk add --no-cache dumb-init openssl
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
+COPY vendor/email-branding ./vendor/email-branding
 COPY prisma ./prisma
 RUN npm ci --omit=dev && npx prisma generate
 COPY --from=build /app/dist ./dist
