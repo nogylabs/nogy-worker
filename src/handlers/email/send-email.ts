@@ -1,6 +1,8 @@
 import nodemailer from 'nodemailer';
 import prisma from '../../platform/persistence/prisma.js';
 import { smtpConfigFromEnv, type SmtpEnvConfig } from '../../platform/email/smtp-env.js';
+import { assertAtomicBranding, buildEmailBranding, LOGO_CID } from '../../platform/email/branding/build-email-branding.js';
+import { getFrontendBaseUrl } from '../../platform/email/frontend-url.js';
 
 type EffectiveSmtp = SmtpEnvConfig & { source: 'instance' | 'env' };
 
@@ -63,6 +65,29 @@ function addressOf(value: unknown): string {
   return '';
 }
 
+async function resolveCidAttachments(html: string) {
+  if (!html.includes(`cid:${LOGO_CID}`)) return [];
+  const row = await prisma.instanceSettings.findUnique({
+    where: { id: 'INSTANCE' },
+    select: {
+      logoData: true,
+      logoMimeType: true,
+      applicationName: true,
+      fromName: true,
+      fromEmail: true,
+      replyToEmail: true,
+    },
+  });
+  const branding = buildEmailBranding(row, getFrontendBaseUrl());
+  assertAtomicBranding(branding);
+  return branding.attachments.map((a) => ({
+    filename: a.filename,
+    content: a.content,
+    contentType: a.contentType,
+    cid: a.cid,
+  }));
+}
+
 export async function sendEmail(options: {
   to: string;
   subject: string;
@@ -78,6 +103,7 @@ export async function sendEmail(options: {
     secure: smtp.secure,
     auth: { user: smtp.username, pass: smtp.password },
   });
+  const attachments = await resolveCidAttachments(options.html);
   const info = await transporter.sendMail({
     from: smtp.fromName ? `"${smtp.fromName}" <${smtp.fromEmail}>` : smtp.fromEmail,
     to: options.to,
@@ -85,6 +111,7 @@ export async function sendEmail(options: {
     text: options.text || '',
     html: options.html,
     replyTo: smtp.replyToEmail || undefined,
+    attachments: attachments.length ? attachments : undefined,
   });
   const accepted = (info.accepted ?? []).map(addressOf).filter(Boolean);
   return { sent: accepted.length > 0, messageId: info.messageId ?? null, accepted };
