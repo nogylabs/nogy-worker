@@ -210,6 +210,17 @@ model InstanceSettings {
   logoData                                    String?
   logoMimeType                                String?
   logoFileName                                String?
+  /// NG-756 / NGF-093: LIGHT | STANDARD | CUSTOM (read for email branding — NGDEV-369-P6)
+  appearancePreset                            String    @default("LIGHT")
+  appearanceCustomSidebar                     String?
+  appearanceCustomHeader                      String?
+  appearanceCustomBackground                  String?
+  appearanceCustomSidebarFg                   String?
+  appearanceCustomSelected                    String?
+  appearanceCustomSelectedFg                  String?
+  appearanceCustomPrimary                     String?
+  appearanceCustomPrimaryFg                   String?
+  appearanceDensity                           String?
   selfRegistrationEnabled                     Boolean   @default(false)
   /// NGB-046: when true, normal USERs may create DEVELOPMENT workspaces from Home (admins unaffected)
   allowLoggedInUserDevelopmentWorkspaceCreate Boolean   @default(true)
