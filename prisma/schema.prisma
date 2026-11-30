@@ -210,6 +210,17 @@ model InstanceSettings {
   logoData                                    String?
   logoMimeType                                String?
   logoFileName                                String?
+  /// NG-756 / NGF-093: LIGHT | STANDARD | CUSTOM (read for email branding — NGDEV-369-P6)
+  appearancePreset                            String    @default("LIGHT")
+  appearanceCustomSidebar                     String?
+  appearanceCustomHeader                      String?
+  appearanceCustomBackground                  String?
+  appearanceCustomSidebarFg                   String?
+  appearanceCustomSelected                    String?
+  appearanceCustomSelectedFg                  String?
+  appearanceCustomPrimary                     String?
+  appearanceCustomPrimaryFg                   String?
+  appearanceDensity                           String?
   selfRegistrationEnabled                     Boolean   @default(false)
   /// NGB-046: when true, normal USERs may create DEVELOPMENT workspaces from Home (admins unaffected)
   allowLoggedInUserDevelopmentWorkspaceCreate Boolean   @default(true)
@@ -1393,6 +1404,12 @@ enum WorkspaceType {
   DEVELOPMENT
   SERVICE_DESK
   CUSTOM
+  /// NG-775 — entry-level operations template (requests, incidents, problems, tasks)
+  OPS
+  /// NG-775 — entry-level business development & partnerships (partners, opportunities)
+  BIZ_DEV
+  /// NG-775 — entry-level marketing & community (campaigns, content, events)
+  MARKETING
 }
 
 /// NG-402-P3 — portfolio workspace preset (MVP1: three templates only).
