@@ -8,12 +8,17 @@ import {
   loadCollaborationEmailBranding,
 } from '../../domains/notifications/collaboration-notification-email.js';
 import { resolveActivityNotificationEvent } from '../../domains/notifications/resolvers/activity-notification.resolver.js';
+import { resolveUserMentionedNotificationEvent } from '../../domains/notifications/resolvers/user-mentioned-notification.resolver.js';
 import { resolveWorkspaceNotificationEvent } from '../../domains/notifications/resolvers/workspace-notification.resolver.js';
 import { resolveSprintNotificationEvent } from '../../domains/notifications/sprint-notification.resolver.js';
 import {
   unhandledEventDispatchError,
   workerHandlesDomainEventType,
 } from '../../domains/notifications/worker-event-disposition.js';
+import {
+  applyTagActivityReference,
+  type MentionSourceKind,
+} from '../../domains/relationships/tag-activity-reference.service.js';
 
 type EmailPayload = { to?: string; subject?: string; html?: string; text?: string; fullLink?: string };
 
@@ -93,7 +98,8 @@ async function createJobsAndDispatch(
           const perRecipient =
             ev.type.startsWith('WORKSPACE_') ||
             ev.type.startsWith('ACTIVITY_') ||
-            ev.type.startsWith('SPRINT_');
+            ev.type.startsWith('SPRINT_') ||
+            ev.type === 'USER_MENTIONED';
           const dedupeKey = perRecipient && payload.to
             ? `materialize-email:${ev.id}:${payload.to}`
             : `materialize-email:${ev.id}`;
@@ -151,6 +157,10 @@ async function resolvePayloads(ev: DomainEvent): Promise<{ payloads: EmailPayloa
     const payloads = await resolveWorkspaceNotificationEvent(ev);
     return { payloads, emptyReason: payloads.length === 0 ? 'No recipients configured' : null };
   }
+  if (ev.type === 'USER_MENTIONED') {
+    const resolved = await resolveUserMentionedNotificationEvent(ev);
+    return { payloads: resolved.payloads, emptyReason: resolved.emptyReason };
+  }
   if (ev.type.startsWith('ACTIVITY_')) {
     const resolved = await resolveActivityNotificationEvent(ev);
     return { payloads: resolved.payloads, emptyReason: resolved.emptyReason };
@@ -184,6 +194,55 @@ async function handleEvent(ev: DomainEvent, token: string): Promise<void> {
       dispatchedAt: new Date(),
       dispatchError: unhandledEventDispatchError(ev.type),
     });
+    return;
+  }
+
+  // NG-788-P4 — durable TAG_ACTIVITY_REFERENCE (relationship only; no email)
+  if (ev.type === 'TAG_ACTIVITY_REFERENCE') {
+    try {
+      const payload = (ev.payload ?? {}) as {
+        sourceKind?: MentionSourceKind;
+        sourceId?: string;
+        parentActivityId?: string | null;
+        targetActivityId?: string;
+        actorUserId?: string;
+      };
+      if (!payload.sourceKind || !payload.sourceId || !payload.targetActivityId || !payload.actorUserId) {
+        await markOwned(ev.id, token, {
+          dispatchStatus: 'FAILED',
+          dispatchedAt: new Date(),
+          dispatchError: 'TAG_ACTIVITY_REFERENCE payload incomplete',
+        });
+        return;
+      }
+      const result = await applyTagActivityReference({
+        sourceKind: payload.sourceKind,
+        sourceId: payload.sourceId,
+        parentActivityId: payload.parentActivityId,
+        targetActivityId: payload.targetActivityId,
+        actorUserId: payload.actorUserId,
+      });
+      const terminal =
+        result.status === 'permission_denied' ||
+        result.status === 'invalid' ||
+        result.status === 'not_found' ||
+        result.status === 'skipped_self' ||
+        result.status === 'skipped_other_edge' ||
+        result.status === 'already_exists' ||
+        result.status === 'created';
+      await markOwned(ev.id, token, {
+        dispatchStatus: terminal ? 'DISPATCHED' : 'FAILED',
+        dispatchedAt: new Date(),
+        dispatchError: terminal ? `tag_ref:${result.status}` : 'tag_ref:unexpected',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      await markOwned(ev.id, token, {
+        dispatchStatus: 'FAILED',
+        dispatchedAt: new Date(),
+        dispatchError: message.slice(0, 2000),
+      });
+    }
     return;
   }
 
