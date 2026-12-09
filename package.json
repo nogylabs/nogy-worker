@@ -9,7 +9,6 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@nogira/email-branding": "file:./vendor/email-branding",
     "@prisma/client": "^5.22.0",
     "dotenv": "^17.2.1",
     "nodemailer": "^6.9.7",
