@@ -101,7 +101,7 @@ async function canEditActivities(
 
 /**
  * NG-788-P4 — create REFERENCE from durable TAG_ACTIVITY_REFERENCE intents (idempotent).
- * Mirrors nogira-core tag-activity-reference.service.
+ * Mirrors nogy-core tag-activity-reference.service.
  */
 export async function applyTagActivityReference(args: {
   db?: Db;

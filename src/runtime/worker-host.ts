@@ -20,7 +20,7 @@ async function waitForDatabase(): Promise<void> {
       await prisma.$connect();
       return;
     } catch (error) {
-      console.warn('[nogira-worker] database not ready', error instanceof Error ? error.message : error);
+      console.warn('[nogy-worker] database not ready', error instanceof Error ? error.message : error);
       await sleep(positive('WORKER_SETUP_POLL_MS', 30_000));
     }
   }
@@ -34,9 +34,9 @@ async function waitForInstance(): Promise<void> {
         select: { setupCompleted: true },
       });
       if (settings?.setupCompleted) return;
-      console.log('[nogira-worker] waiting for instance setup');
+      console.log('[nogy-worker] waiting for instance setup');
     } catch (error) {
-      console.warn('[nogira-worker] setup check failed', error instanceof Error ? error.message : error);
+      console.warn('[nogy-worker] setup check failed', error instanceof Error ? error.message : error);
     }
     await sleep(positive('WORKER_SETUP_POLL_MS', 30_000));
   }
@@ -58,14 +58,14 @@ async function tick(modes: WorkerMode[]): Promise<void> {
     lastQueueError = null;
   } catch (error) {
     lastQueueError = error instanceof Error ? error.message : String(error);
-    console.warn('[nogira-worker] queue read failed', lastQueueError);
+    console.warn('[nogy-worker] queue read failed', lastQueueError);
   } finally {
     tickInFlight = false;
   }
 }
 
 export async function runWorker(modes: WorkerMode[]): Promise<void> {
-  console.log(`[nogira-worker] mode=${modes.join(',')} version=${process.env.APP_VERSION || ''}`);
+  console.log(`[nogy-worker] mode=${modes.join(',')} version=${process.env.APP_VERSION || ''}`);
   await waitForDatabase();
   startHeartbeat(randomUUID(), modes, () => lastQueueError);
   await waitForInstance();

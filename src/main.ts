@@ -6,6 +6,6 @@ try {
   const modes = resolveModes(process.env.WORKER_MODE);
   await runWorker(modes);
 } catch (error) {
-  console.error('[nogira-worker]', error instanceof Error ? error.message : error);
+  console.error('[nogy-worker]', error instanceof Error ? error.message : error);
   process.exit(1);
 }
