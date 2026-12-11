@@ -11,7 +11,7 @@ export function heartbeatDatabaseUrl(raw = process.env.DATABASE_URL || ''): stri
   const url = new URL(raw);
   url.searchParams.set('connection_limit', '1');
   url.searchParams.set('pool_timeout', '5');
-  url.searchParams.set('application_name', 'nogira-worker-heartbeat');
+  url.searchParams.set('application_name', 'nogy-worker-heartbeat');
   return url.toString();
 }
 
@@ -44,11 +44,11 @@ export function startHeartbeat(instanceId: string, modes: WorkerMode[], readErro
   };
 
   void write().catch((error) => {
-    console.warn('[nogira-worker] heartbeat failed', error instanceof Error ? error.message : error);
+    console.warn('[nogy-worker] heartbeat failed', error instanceof Error ? error.message : error);
   });
   setInterval(() => {
     void write().catch((error) => {
-      console.warn('[nogira-worker] heartbeat failed', error instanceof Error ? error.message : error);
+      console.warn('[nogy-worker] heartbeat failed', error instanceof Error ? error.message : error);
     });
   }, heartbeatIntervalMs());
 }
