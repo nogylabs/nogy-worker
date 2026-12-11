@@ -6,4 +6,4 @@ One image. `WORKER_MODE` is `all`, `email`, or `notification`.
 
 The notification resolvers and email layout files under `src/domains` and `src/platform/email` are the minimum copy from `nogy-core`. This package does not import Core `dist/`.
 
-Database login is `nogira_worker`, not the Core role. SMTP passwords stay in the environment or `InstanceSettings`, not in job payloads.
+Uses the same database login as core. SMTP passwords stay in the environment or `InstanceSettings`, not in job payloads.
