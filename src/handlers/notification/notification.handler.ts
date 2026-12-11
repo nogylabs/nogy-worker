@@ -260,8 +260,8 @@ async function handleEvent(ev: DomainEvent, token: string): Promise<void> {
     await createJobsAndDispatch(ev, token, [{
       to: toEmail,
       subject: `${branding.productName} notification pipeline test`,
-      html: '<p>This is a synthetic NG-096 pipeline test email.</p>',
-      text: 'This is a synthetic NG-096 pipeline test email.',
+      html: '<p>This is a synthetic pipeline test email.</p>',
+      text: 'This is a synthetic pipeline test email.',
     }], null);
     return;
   }
