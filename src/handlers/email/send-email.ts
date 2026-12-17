@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 import prisma from '../../platform/persistence/prisma.js';
-import { smtpConfigFromEnv, type SmtpEnvConfig } from '../../platform/email/smtp-env.js';
+import { isManagedSmtp, managedSmtp, transportSecurity, smtpConfigFromEnv, type SmtpEnvConfig } from '../../platform/email/smtp-env.js';
 import { assertAtomicBranding, buildEmailBranding, LOGO_CID } from '../../platform/email/branding/build-email-branding.js';
 import { getFrontendBaseUrl } from '../../platform/email/frontend-url.js';
 
@@ -19,6 +19,10 @@ const INSTANCE_SMTP_SELECT = {
 } as const;
 
 export async function resolveEffectiveSmtp(): Promise<EffectiveSmtp | null> {
+  if (isManagedSmtp()) {
+    const config = managedSmtp();
+    return config ? { ...config, source: 'env' } : null;
+  }
   const settings = await prisma.instanceSettings.findUnique({
     where: { id: 'INSTANCE' },
     select: INSTANCE_SMTP_SELECT,
@@ -101,6 +105,7 @@ export async function sendEmail(options: {
     host: smtp.host,
     port: smtp.port,
     secure: smtp.secure,
+    ...transportSecurity(),
     auth: { user: smtp.username, pass: smtp.password },
   });
   const attachments = await resolveCidAttachments(options.html);
