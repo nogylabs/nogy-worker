@@ -1,3 +1,4 @@
+import { startPortalChecks } from '../handlers/portals/poll.js';
 import { randomUUID } from 'crypto';
 import prisma from '../platform/persistence/prisma.js';
 import { consumeEmailJobs } from '../jobs/job-consumer.js';
@@ -69,6 +70,7 @@ export async function runWorker(modes: WorkerMode[]): Promise<void> {
   await waitForDatabase();
   startHeartbeat(randomUUID(), modes, () => lastQueueError);
   await waitForInstance();
+  if (modes.includes('portals') && process.env.PORTAL_CHECK_SOCKET) startPortalChecks(process.env.PORTAL_CHECK_SOCKET);
   if (modes.includes('email')) {
     await prisma.notificationJob.updateMany({
       where: { status: 'DONE', lastError: { startsWith: 'SKIPPED:' } },
