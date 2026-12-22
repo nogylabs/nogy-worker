@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p .",
-    "test": "prisma generate && tsc -p . && node --test dist/platform/email/smtp-managed.test.js dist/jobs/lease.test.js dist/runtime/mode-registry.test.js dist/health/heartbeat.test.js dist/domains/notifications/worker-event-disposition.test.js",
+    "test": "prisma generate && tsc -p . && node --test dist/platform/email/smtp-managed.test.js dist/handlers/portals/verify.test.js dist/jobs/lease.test.js dist/runtime/mode-registry.test.js dist/health/heartbeat.test.js dist/domains/notifications/worker-event-disposition.test.js",
     "start": "node dist/main.js"
   },
   "dependencies": {
